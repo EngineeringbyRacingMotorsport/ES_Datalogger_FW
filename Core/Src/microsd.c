@@ -77,7 +77,7 @@ int MicroSD_Init(void) {
 
     if (fresult == FR_OK) {
     	const char *header = "Timestamp_ms,"
-    	                     "FpDIGRpot,FpDIGLpot,FpDIGRvel,FpDIGLvel,FpANLbrake,"
+    	                     "FpDIGRpot,FpDIGLpot,FpDIGRvel,FpDIGLvel,FpDIGvel,FpANLbrake,FpANLlv,"
     	                     "FpINTr2d,FpSDCinertia,FpSDCbots,FpSDCcsdb,FpERRapps,"
     	                     "FpDIGr2d,FpINTrefrion,FpSHU,FpANLRpot,"
     	                     "RpSDChvd,RpSDCtsms,RpSDCrsdb,RpSDClsdb,RpSTAbrkledR,"
@@ -88,7 +88,7 @@ int MicroSD_Init(void) {
     	                     "TpDIGspre,TpDIGsairp,TpDIGsairn,TpDIGipre,TpDIGiairp,TpDIGiairn,"
     	                     "TpTHRhv,TpERRscs,TpTHRdis,TpLCH,TpINTled,"
     	                     "SpERRbms,SpERRimd,SpLCHebms,SpLCHeimd,SpINTresbut,SpSDCbms,SpSDCimd,SpSHU,"
-    	                     "IpANLmaxt,MpANLmaxt,BpANLbatc,BpANLmaxt,BpANLbatv\n";
+    	                     "IpANLmaxt,MpANLmaxt,BpANLbatc,BpANLmaxt,BpANLmaxtid,BpANLmaxt,BpANLmaxtid,BpANLbatv\n";
 
         f_write(&myFile, header, strlen(header), &bytesWritten);
         f_sync(&myFile);
@@ -114,29 +114,27 @@ int MicroSD_LogData(volatile DICCP_t *DICCP) {
     }
 
     // Buffer de 768 bytes per prevenir truncaments
-    char buffer[768];
+    char buffer[800];
     uint32_t timestamp = HAL_GetTick();
 
     int len = snprintf(buffer, sizeof(buffer),
-            "%lu,"
-            "%u,%u,%u,%u,%u,"
-            "%u,%u,%u,%u,%u,"
-            "%u,%u,%u,%u,"
-            "%u,%u,%u,%u,%u,"
-            "%u,"
-            "%u,%u,"
-            "%u,%u,%u,%u,%u,%u,"
-            "%u,%u,"
-            "%u,%u,%u,%u,%u,%u,"
-            "%u,%u,%u,%u,%u,"
-            "%u,%u,%u,%u,%u,%u,%u,%u,"
-            "%u,%u,%u,%u,%u\n",
+        "%lu,"                                                      // 1 (Timestamp)
+        "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,"          // 14 (FrontECU)
+        "%u,%u,%u,%u,%u,%u,"                                        // 6 (RearECU)
+        "%u,%u,"                                                    // 2 (HVAB)
+        "%u,%u,%u,%u,%u,%u,%u,%u,"                                  // 8 (HVDB)
+        "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,"                         // 11 (TSALGreen)
+        "%u,%u,%u,%u,%u,%u,%u,%u,"                                  // 8 (SDCReset)
+        "%u,"                                                       // 1 (Inverter)
+        "%u,"                                                       // 1 (Motor)
+        "%u,%u,%u,%u,%u,%u\n",                                            // 4 (BMS)
         (unsigned long)timestamp,
         // FrontECU
         DICCP->FpDIGRpot,
 		DICCP->FpDIGLpot,
 		DICCP->FpDIGRvel,
 		DICCP->FpDIGLvel,
+		DICCP->FpDIGvel,
 		DICCP->FpANLbrake,
 		DICCP->FpINTr2d,
         DICCP->FpSDCinertia,
@@ -147,6 +145,7 @@ int MicroSD_LogData(volatile DICCP_t *DICCP) {
 		DICCP->FpINTrefrion,
         DICCP->FpSHU,
 		DICCP->FpANLRpot,
+		DICCP->FpANLlv,
         // RearECU
         DICCP->RpSDChvd,
 		DICCP->RpSDCtsms,
@@ -194,27 +193,26 @@ int MicroSD_LogData(volatile DICCP_t *DICCP) {
 		//BMS
 		DICCP->BpANLbatc,
 		DICCP->BpANLmaxt,
+		DICCP->BpANLmaxtid,
+		DICCP->BpANLmint,
+		DICCP->BpANLmintid,
 		DICCP->BpANLbatv
     );
 
     if (len <= 0) return -1;
 
-    // Obrir fitxer en mode apèndix, escriure i tancar
-    SD_SELECT();
+    // Abrir fitxer en mode apèndix, escriure i tancar
     fresult = f_open(&myFile, current_filename, FA_OPEN_APPEND | FA_WRITE);
-
     if (fresult != FR_OK) {
-        SD_DESELECT();
-        return -1;
+    	return -1;
     }
 
     fresult = f_write(&myFile, buffer, len, &bytesWritten);
     f_sync(&myFile);
     f_close(&myFile);
-    SD_DESELECT();
 
     if (fresult != FR_OK || bytesWritten < (UINT)len) {
-        return -1;
+    	return -1;
     }
 
     return 0;

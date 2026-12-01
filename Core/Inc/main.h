@@ -85,6 +85,7 @@ typedef struct {
 	uint8_t FpDIGvel;
 	uint16_t FpSHU;
 	uint16_t FpANLRpot;
+	uint8_t FpANLlv;
 
 	//Rear ECU + Inverter
 	uint16_t RpSIGlvs;
@@ -103,6 +104,9 @@ typedef struct {
 	uint8_t BpANLbatc;
 	uint8_t BpANLmaxt;
 	uint16_t BpANLbatv;
+	uint8_t  BpANLmaxtid;
+	uint16_t BpANLmint;
+	uint8_t  BpANLmintid;
 
 	//TSALG
 	uint8_t TpDIGspre;
