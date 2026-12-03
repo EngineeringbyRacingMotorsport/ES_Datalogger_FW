@@ -67,8 +67,8 @@ typedef struct {
 	//Front ECU
 	uint8_t FpDIGRpot;
 	uint8_t FpDIGLpot;
-	uint8_t FpDIGRvel;
-	uint8_t FpDIGLvel;
+	uint8_t FpANLRspeed;
+	uint8_t FpANLLspeed;
 	uint8_t FpANLbrake;
 	uint8_t FpINTtsoff;
 	uint8_t FpINTsbms;
@@ -100,6 +100,23 @@ typedef struct {
 	uint16_t IpANLmaxt;
 	//Motor
 	uint16_t MpANLmaxt;
+	//Inversor
+	uint16_t IpRPM;
+	uint16_t IpI;
+	uint16_t IpV;
+	uint16_t IpPar;
+	uint16_t IpT_IGBT;
+	uint16_t IpT_Mot;
+	uint8_t IpErrL1;
+	uint8_t IpErrH1;
+	uint8_t IpErrL2;
+	uint8_t IpErrH2;
+	uint16_t RpANLtempoutinv;
+	uint16_t RpANLtempininv;
+	uint16_t RpANLtempinmot;
+	uint16_t RpANLtempoutmot;
+	uint16_t RpANLRRsus;
+	uint16_t RpANLRLsus;
 	//BMS
 	uint8_t BpANLbatc;
 	uint8_t BpANLmaxt;
@@ -148,6 +165,9 @@ typedef struct {
 	uint8_t SpSDCbms;
 	uint8_t SpSDCimd;
 	uint16_t SpSHU;
+
+	//GCSB
+	uint16_t GpSTAShtOut;
 } DICCP_t;
 
 extern volatile DICCP_t DICCP;

@@ -29,9 +29,10 @@ static uint32_t last_tick_BMS_5A0       = 0;
 static void Parse_FrontECU_0x100(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->FpDIGRpot  = data[0];
 	DICCP->FpDIGLpot  = data[1];
-	DICCP->FpDIGRvel  = data[2];
-	DICCP->FpDIGLvel  = data[3];
-	DICCP->FpANLbrake = data[4];
+	DICCP->FpANLbrake = data[2];
+	DICCP->FpANLRspeed  = (uint16_t)data[3] | ((uint16_t)data[4] << 8);
+	DICCP->FpANLLspeed  = (uint16_t)data[5] | ((uint16_t)data[6] << 8);
+	DICCP->FpANLlv = data[7];
 }
 
 static void Parse_FrontECU_0x101(volatile DICCP_t *DICCP, uint8_t *data) {
@@ -40,6 +41,7 @@ static void Parse_FrontECU_0x101(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->FpINTr2d     = (data[0] >> 2) & 0x01;
 	DICCP->FpINTmenu    = (data[0] >> 3) & 0x01;
 	DICCP->FpDIGmicrosd = (data[0] >> 4) & 0x01;
+	DICCP->FpDIGmicrosd = (data[0] >> 5) & 0x07;
 
 	DICCP->FpSDCinertia = (data[1] >> 0) & 0x01;
 	DICCP->FpSDCbots    = (data[1] >> 1) & 0x01;
@@ -74,16 +76,40 @@ static void Parse_RearECU_0x200(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->RpSHU        = (uint16_t)data[3] | ((uint16_t)data[4] << 8);
 }
 
+static void Parse_RearECU_0x201(volatile DICCP_t *DICCP, uint8_t *data) {
+	DICCP->IpRPM		= (uint16_t)data[1] | ((uint16_t)data[1] << 8);
+	DICCP->IpI			= (uint16_t)data[2] | ((uint16_t)data[3] << 8);
+	DICCP->IpV			= (uint16_t)data[4] | ((uint16_t)data[5] << 8);
+	DICCP->IpPar		= (uint16_t)data[6] | ((uint16_t)data[7] << 8);
+}
+static void Parse_RearECU_0x202(volatile DICCP_t *DICCP, uint8_t *data) {
+	DICCP->IpT_IGBT		= (uint16_t)data[1] | ((uint16_t)data[1] << 8);
+	DICCP->IpT_Mot		= (uint16_t)data[2] | ((uint16_t)data[3] << 8);
+	DICCP->IpErrL1		= data[4];
+	DICCP->IpErrH1		= data[5];
+	DICCP->IpErrL2		= data[6];
+	DICCP->IpErrH2		= data[7];
+}
+static void Parse_RearECU_0x203(volatile DICCP_t *DICCP, uint8_t *data) {
+	DICCP->RpANLtempoutinv	= (uint16_t)data[1] | ((uint16_t)data[1] << 8);
+	DICCP->RpANLtempininv	= (uint16_t)data[2] | ((uint16_t)data[3] << 8);
+	DICCP->RpANLtempinmot	= (uint16_t)data[4] | ((uint16_t)data[5] << 8);
+	DICCP->RpANLtempoutmot	= (uint16_t)data[6] | ((uint16_t)data[7] << 8);
+}
+static void Parse_RearECU_0x204(volatile DICCP_t *DICCP, uint8_t *data) {
+	DICCP->RpANLRRsus	= (uint16_t)data[1] | ((uint16_t)data[1] << 8);
+	DICCP->RpANLRLsus	= (uint16_t)data[2] | ((uint16_t)data[3] << 8);
+}
 // ==========================================
 // Funcions de processament: Altres plaques
 // ==========================================
 
-static void Parse_HVAB(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_HVAB_0x300(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->ApTHRhv = (data[0] >> 0) & 0x01;
 	DICCP->ApSHU   = (uint16_t)data[1] | ((uint16_t)data[2] << 8);
 }
 
-static void Parse_HVDB(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_HVDB_0x400(volatile DICCP_t *DICCP, uint8_t *data) {
 	// Byte 0: Senyals digitals i de directrius de la BSPD i HVDB
 	DICCP->BpTHRbrake     = (data[0] >> 0) & 0x01;
 	DICCP->BpTHRcurrent   = (data[0] >> 1) & 0x01;
@@ -105,7 +131,7 @@ static void Parse_HVDB(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->DpSHU          = (uint16_t)data[4] | ((uint16_t)data[5] << 8);
 }
 
-static void Parse_TSALG(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_TSALG_0x500(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->TpDIGspre  = (data[0] >> 0) & 0x01;
 	DICCP->TpDIGsairp = (data[0] >> 1) & 0x01;
 	DICCP->TpDIGsairn = (data[0] >> 2) & 0x01;
@@ -119,7 +145,7 @@ static void Parse_TSALG(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->TpINTled   = (data[5] >> 4) & 0x01;
 }
 
-static void Parse_SDCReset(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_SDCReset_0x600(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->SpERRbms    = (data[0] >> 0) & 0x01;
 	DICCP->SpERRimd    = (data[0] >> 1) & 0x01;
 	DICCP->SpLCHebms   = (data[0] >> 2) & 0x01;
@@ -130,6 +156,10 @@ static void Parse_SDCReset(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->SpSHU       = (uint16_t)data[1] | ((uint16_t)data[2] << 8);
 }
 
+static void Parse_GCSB_0x800(volatile DICCP_t *DICCP, uint8_t *data)
+{
+	DICCP->GpSTAShtOut       = (uint16_t)data[1] | ((uint16_t)data[2] << 8);
+}
 // ==========================================
 // Inverter Parsers (CAN ID: 0x103)
 // ==========================================

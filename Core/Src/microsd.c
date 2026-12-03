@@ -118,42 +118,79 @@ int MicroSD_LogData(volatile DICCP_t *DICCP) {
     uint32_t timestamp = HAL_GetTick();
 
     int len = snprintf(buffer, sizeof(buffer),
-        "%lu,"                                                      // 1 (Timestamp)
-        "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,"          // 14 (FrontECU)
-        "%u,%u,%u,%u,%u,%u,"                                        // 6 (RearECU)
-        "%u,%u,"                                                    // 2 (HVAB)
-        "%u,%u,%u,%u,%u,%u,%u,%u,"                                  // 8 (HVDB)
-        "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,"                         // 11 (TSALGreen)
-        "%u,%u,%u,%u,%u,%u,%u,%u,"                                  // 8 (SDCReset)
-        "%u,"                                                       // 1 (Inverter)
-        "%u,"                                                       // 1 (Motor)
-        "%u,%u,%u,%u,%u,%u\n",                                            // 4 (BMS)
+        "%lu,"                                                      								// 1 (Time stamp)
+        "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,"          				// 22 (FrontECU)
+        "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,"	// 29 (RearECU)
+        "%u,%u,"                                                    								// 2 (HVAB)
+        "%u,%u,%u,%u,%u,%u,%u,%u,"                                  								// 8 (HVDB)
+        "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,"                         								// 11 (TSALGreen)
+        "%u,%u,%u,%u,%u,%u,%u,%u,"                                  								// 8 (SDCReset)
+        "%u,"                                                       								// 1 (Inverter)
+        "%u,"                                                       								// 1 (Motor)
+        "%u,%u,%u,%u,%u,%u,"																		// 4 (BMS)
+        "%u,\n",                                            										// 5 (GVSB)
         (unsigned long)timestamp,
         // FrontECU
-        DICCP->FpDIGRpot,
+		DICCP->FpDIGRpot,
+		DICCP->FpDIGRpot,
 		DICCP->FpDIGLpot,
-		DICCP->FpDIGRvel,
-		DICCP->FpDIGLvel,
-		DICCP->FpDIGvel,
+		DICCP->FpANLRspeed,
+		DICCP->FpANLLspeed,
 		DICCP->FpANLbrake,
+		DICCP->FpINTtsoff,
+		DICCP->FpINTsbms,
 		DICCP->FpINTr2d,
-        DICCP->FpSDCinertia,
+		DICCP->FpINTmenu,
+		DICCP->FpDIGmicrosd,
+		DICCP->FpSDCinertia,
 		DICCP->FpSDCbots,
 		DICCP->FpSDCcsdb,
 		DICCP->FpERRapps,
+		DICCP->FpDIGrefri,
 		DICCP->FpDIGr2d,
 		DICCP->FpINTrefrion,
-        DICCP->FpSHU,
+		DICCP->FpDIGvel,
+		DICCP->FpSHU,
 		DICCP->FpANLRpot,
 		DICCP->FpANLlv,
         // RearECU
-        DICCP->RpSDChvd,
+		DICCP->RpSIGlvs,
+		DICCP->RpSHU,
+		DICCP->RpSDChvd,
 		DICCP->RpSDCtsms,
-		DICCP->RpSDCrsdb,
 		DICCP->RpSDClsdb,
+		DICCP->RpSDCrsdb,
 		DICCP->RpSTAbrkledR,
-        DICCP->RpSHU,
-        // HVAB
+		DICCP->RpSTAbrkledG,
+		DICCP->RpSTAbrkledB,
+		DICCP->IpANLmaxt,
+		//Motor
+		DICCP->MpANLmaxt,
+		//Inversor
+		DICCP->IpRPM,
+		DICCP->IpI,
+		DICCP->IpV,
+		DICCP->IpPar,
+		DICCP->IpT_IGBT,
+		DICCP->IpT_Mot,
+		DICCP->IpErrL1,
+		DICCP->IpErrH1,
+		DICCP->IpErrL2,
+		DICCP->IpErrH2,
+		DICCP->RpANLtempoutinv,
+		DICCP->RpANLtempininv,
+		DICCP->RpANLtempinmot,
+		DICCP->RpANLtempoutmot,
+		DICCP->RpANLRRsus,
+		DICCP->RpANLRLsus,
+		//BMS
+		DICCP->BpANLbatc,
+		DICCP->BpANLmaxt,
+		DICCP->BpANLbatv,
+		DICCP-> BpANLmaxtid,
+		DICCP->BpANLmint,
+		DICCP-> BpANLmintid,
+		// HVAB
         DICCP->ApTHRhv,
 		DICCP->ApSHU,
         // HVDB
@@ -196,7 +233,9 @@ int MicroSD_LogData(volatile DICCP_t *DICCP) {
 		DICCP->BpANLmaxtid,
 		DICCP->BpANLmint,
 		DICCP->BpANLmintid,
-		DICCP->BpANLbatv
+		DICCP->BpANLbatv,
+		//GCSB
+		DICCP->GpSTAShtOut
     );
 
     if (len <= 0) return -1;
