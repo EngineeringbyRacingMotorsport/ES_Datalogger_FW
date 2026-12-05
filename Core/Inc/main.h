@@ -86,6 +86,7 @@ typedef struct {
 	uint16_t FpSHU;
 	uint16_t FpANLRpot;
 	uint8_t FpANLlv;
+	uint8_t FpDIGphase;
 
 	//Rear ECU + Inverter
 	uint16_t RpSIGlvs;
@@ -98,8 +99,12 @@ typedef struct {
 	uint8_t RpSTAbrkledG;
 	uint8_t RpSTAbrkledB;
 	uint16_t IpANLmaxt;
+	uint16_t RpANLRRsus;
+	uint16_t RpANLRLsus;
+
 	//Motor
 	uint16_t MpANLmaxt;
+
 	//Inversor
 	uint16_t IpRPM;
 	uint16_t IpI;
@@ -115,15 +120,15 @@ typedef struct {
 	uint16_t RpANLtempininv;
 	uint16_t RpANLtempinmot;
 	uint16_t RpANLtempoutmot;
-	uint16_t RpANLRRsus;
-	uint16_t RpANLRLsus;
+
 	//BMS
 	uint8_t BpANLbatc;
 	uint8_t BpANLmaxt;
+	uint8_t BpANLlv;
 	uint16_t BpANLbatv;
-	uint8_t  BpANLmaxtid;
+	uint8_t BpANLmaxtid;
 	uint16_t BpANLmint;
-	uint8_t  BpANLmintid;
+	uint8_t BpANLmintid;
 
 	//TSALG
 	uint8_t TpDIGspre;

@@ -1,4 +1,4 @@
-#include <can.h>
+#include "can.h"
 
 #define PARSE_PERIOD_MS 200
 
@@ -10,23 +10,27 @@ static uint32_t last_tick_FrontECU_101  = 0;
 static uint32_t last_tick_FrontECU_102  = 0;
 
 static uint32_t last_tick_RearECU_200   = 0;
+static uint32_t last_tick_RearECU_201   = 0;
+static uint32_t last_tick_RearECU_202   = 0;
+static uint32_t last_tick_RearECU_203   = 0;
+static uint32_t last_tick_RearECU_204   = 0;
 
-static uint32_t last_tick_HVAB          = 0;
-static uint32_t last_tick_HVDB          = 0;
-static uint32_t last_tick_TSALG         = 0;
-static uint32_t last_tick_SDCReset      = 0;
+static uint32_t last_tick_HVAB_300          = 0;
+static uint32_t last_tick_HVDB_400          = 0;
+static uint32_t last_tick_TSALG_500         = 0;
+static uint32_t last_tick_SDCReset_600      = 0;
+static uint32_t last_tick_GCSB_700     		= 0;
 
 static uint32_t last_tick_BMS_540       = 0;
 static uint32_t last_tick_BMS_560       = 0;
 static uint32_t last_tick_BMS_580       = 0;
 static uint32_t last_tick_BMS_5A0       = 0;
 
-
 // ==========================================
 // Funcions de processament: FrontECU
 // ==========================================
 
-static void Parse_FrontECU_0x100(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_FrontECU_100(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->FpDIGRpot  = data[0];
 	DICCP->FpDIGLpot  = data[1];
 	DICCP->FpANLbrake = data[2];
@@ -34,14 +38,13 @@ static void Parse_FrontECU_0x100(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->FpANLLspeed  = (uint16_t)data[5] | ((uint16_t)data[6] << 8);
 	DICCP->FpANLlv = data[7];
 }
-
-static void Parse_FrontECU_0x101(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_FrontECU_101(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->FpINTtsoff   = (data[0] >> 0) & 0x01;
 	DICCP->FpINTsbms    = (data[0] >> 1) & 0x01;
 	DICCP->FpINTr2d     = (data[0] >> 2) & 0x01;
 	DICCP->FpINTmenu    = (data[0] >> 3) & 0x01;
 	DICCP->FpDIGmicrosd = (data[0] >> 4) & 0x01;
-	DICCP->FpDIGmicrosd = (data[0] >> 5) & 0x07;
+	DICCP->FpDIGphase 	= (data[0] >> 5) & 0x07;
 
 	DICCP->FpSDCinertia = (data[1] >> 0) & 0x01;
 	DICCP->FpSDCbots    = (data[1] >> 1) & 0x01;
@@ -55,8 +58,7 @@ static void Parse_FrontECU_0x101(volatile DICCP_t *DICCP, uint8_t *data) {
 
 	DICCP->FpSHU        = (uint16_t)data[3] | ((uint16_t)data[4] << 8);
 }
-
-static void Parse_FrontECU_0x102(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_FrontECU_102(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->FpANLRpot    = (uint16_t)data[1] | ((uint16_t)data[2] << 8);
 }
 
@@ -64,7 +66,7 @@ static void Parse_FrontECU_0x102(volatile DICCP_t *DICCP, uint8_t *data) {
 // Funcions de processament: RearECU
 // ==========================================
 
-static void Parse_RearECU_0x200(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_RearECU_200(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->RpSDChvd     = (data[0] >> 0) & 0x01;
 	DICCP->RpSDCtsms    = (data[0] >> 1) & 0x01;
 	DICCP->RpSDCrsdb    = (data[0] >> 2) & 0x01;
@@ -75,41 +77,40 @@ static void Parse_RearECU_0x200(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->RpSIGlvs     = (uint16_t)data[1] | ((uint16_t)data[2] << 8);
 	DICCP->RpSHU        = (uint16_t)data[3] | ((uint16_t)data[4] << 8);
 }
-
-static void Parse_RearECU_0x201(volatile DICCP_t *DICCP, uint8_t *data) {
-	DICCP->IpRPM		= (uint16_t)data[1] | ((uint16_t)data[1] << 8);
+static void Parse_RearECU_201(volatile DICCP_t *DICCP, uint8_t *data) {
+	DICCP->IpRPM		= (uint16_t)data[0] | ((uint16_t)data[1] << 8);
 	DICCP->IpI			= (uint16_t)data[2] | ((uint16_t)data[3] << 8);
 	DICCP->IpV			= (uint16_t)data[4] | ((uint16_t)data[5] << 8);
 	DICCP->IpPar		= (uint16_t)data[6] | ((uint16_t)data[7] << 8);
 }
-static void Parse_RearECU_0x202(volatile DICCP_t *DICCP, uint8_t *data) {
-	DICCP->IpT_IGBT		= (uint16_t)data[1] | ((uint16_t)data[1] << 8);
+static void Parse_RearECU_202(volatile DICCP_t *DICCP, uint8_t *data) {
+	DICCP->IpT_IGBT		= (uint16_t)data[0] | ((uint16_t)data[1] << 8);
 	DICCP->IpT_Mot		= (uint16_t)data[2] | ((uint16_t)data[3] << 8);
 	DICCP->IpErrL1		= data[4];
 	DICCP->IpErrH1		= data[5];
 	DICCP->IpErrL2		= data[6];
 	DICCP->IpErrH2		= data[7];
 }
-static void Parse_RearECU_0x203(volatile DICCP_t *DICCP, uint8_t *data) {
-	DICCP->RpANLtempoutinv	= (uint16_t)data[1] | ((uint16_t)data[1] << 8);
+static void Parse_RearECU_203(volatile DICCP_t *DICCP, uint8_t *data) {
+	DICCP->RpANLtempoutinv	= (uint16_t)data[0] | ((uint16_t)data[1] << 8);
 	DICCP->RpANLtempininv	= (uint16_t)data[2] | ((uint16_t)data[3] << 8);
 	DICCP->RpANLtempinmot	= (uint16_t)data[4] | ((uint16_t)data[5] << 8);
 	DICCP->RpANLtempoutmot	= (uint16_t)data[6] | ((uint16_t)data[7] << 8);
 }
-static void Parse_RearECU_0x204(volatile DICCP_t *DICCP, uint8_t *data) {
-	DICCP->RpANLRRsus	= (uint16_t)data[1] | ((uint16_t)data[1] << 8);
+static void Parse_RearECU_204(volatile DICCP_t *DICCP, uint8_t *data) {
+	DICCP->RpANLRRsus	= (uint16_t)data[0] | ((uint16_t)data[1] << 8);
 	DICCP->RpANLRLsus	= (uint16_t)data[2] | ((uint16_t)data[3] << 8);
 }
+
 // ==========================================
 // Funcions de processament: Altres plaques
 // ==========================================
 
-static void Parse_HVAB_0x300(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_HVAB_300(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->ApTHRhv = (data[0] >> 0) & 0x01;
 	DICCP->ApSHU   = (uint16_t)data[1] | ((uint16_t)data[2] << 8);
 }
-
-static void Parse_HVDB_0x400(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_HVDB_400(volatile DICCP_t *DICCP, uint8_t *data) {
 	// Byte 0: Senyals digitals i de directrius de la BSPD i HVDB
 	DICCP->BpTHRbrake     = (data[0] >> 0) & 0x01;
 	DICCP->BpTHRcurrent   = (data[0] >> 1) & 0x01;
@@ -130,8 +131,7 @@ static void Parse_HVDB_0x400(volatile DICCP_t *DICCP, uint8_t *data) {
 	// Bytes 4 i 5: DpSHU (Little Endian, 16 bits)
 	DICCP->DpSHU          = (uint16_t)data[4] | ((uint16_t)data[5] << 8);
 }
-
-static void Parse_TSALG_0x500(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_TSALG_500(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->TpDIGspre  = (data[0] >> 0) & 0x01;
 	DICCP->TpDIGsairp = (data[0] >> 1) & 0x01;
 	DICCP->TpDIGsairn = (data[0] >> 2) & 0x01;
@@ -139,13 +139,12 @@ static void Parse_TSALG_0x500(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->TpDIGiairp = (data[0] >> 4) & 0x01;
 	DICCP->TpDIGiairn = (data[0] >> 5) & 0x01;
 	DICCP->TpTHRhv    = (data[1] >> 0) & 0x01;
-	DICCP->TpERRscs   = (data[2] >> 1) & 0x01;
-	DICCP->TpTHRdis   = (data[3] >> 2) & 0x01;
-	DICCP->TpLCH      = (data[4] >> 3) & 0x01;
-	DICCP->TpINTled   = (data[5] >> 4) & 0x01;
+	DICCP->TpERRscs   = (data[1] >> 1) & 0x01;
+	DICCP->TpTHRdis   = (data[1] >> 2) & 0x01;
+	DICCP->TpLCH      = (data[1] >> 3) & 0x01;
+	DICCP->TpINTled   = (data[1] >> 4) & 0x01;
 }
-
-static void Parse_SDCReset_0x600(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_SDCReset_600(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->SpERRbms    = (data[0] >> 0) & 0x01;
 	DICCP->SpERRimd    = (data[0] >> 1) & 0x01;
 	DICCP->SpLCHebms   = (data[0] >> 2) & 0x01;
@@ -155,16 +154,16 @@ static void Parse_SDCReset_0x600(volatile DICCP_t *DICCP, uint8_t *data) {
 	DICCP->SpSDCimd    = (data[0] >> 6) & 0x01;
 	DICCP->SpSHU       = (uint16_t)data[1] | ((uint16_t)data[2] << 8);
 }
-
-static void Parse_GCSB_0x800(volatile DICCP_t *DICCP, uint8_t *data)
+static void Parse_GCSB_700(volatile DICCP_t *DICCP, uint8_t *data)
 {
 	DICCP->GpSTAShtOut       = (uint16_t)data[1] | ((uint16_t)data[2] << 8);
 }
+
 // ==========================================
 // Inverter Parsers (CAN ID: 0x103)
 // ==========================================
 
-static void Parse_Inverter_0x103(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_Inverter_103(volatile DICCP_t *DICCP, uint8_t *data) {
 	uint8_t reg = data[0] & 0xFF;
 
 	if (reg == 0x4A) {
@@ -255,46 +254,43 @@ static void Parse_Inverter_0x103(volatile DICCP_t *DICCP, uint8_t *data) {
 // BMS Parsers
 // ==========================================
 
-static void Parse_BMS_0x540(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_BMS_540(volatile DICCP_t *DICCP, uint8_t *data) {
 	// Corrent de la bateria
 	uint16_t raw_current = ((uint16_t)data[0] << 8) | (uint16_t)data[1];
 	int32_t val = (raw_current / 10) - 3200;
 
 	DICCP->BpANLbatc = (val < 0) ? -val : val;
 }
-
-static void Parse_BMS_0x560(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_BMS_560(volatile DICCP_t *DICCP, uint8_t *data) {
 	// Tensió de la bateria
 	uint16_t raw_voltage = ((uint16_t)data[0] << 8) | (uint16_t)data[1];
 
 	DICCP->BpANLbatv = raw_voltage / 10;
 }
-
-static void Parse_BMS_0x5A0(volatile DICCP_t *DICCP, uint8_t *data) {
+static void Parse_BMS_5A0(volatile DICCP_t *DICCP, uint8_t *data) {
 
 	if ((data[0] & 0xFF) == 2)
 	{
-		DICCP->FpANLlv = ((data[2] & 0xFF)*0.2f);
+		DICCP->BpANLlv = ((data[2] & 0xFF)*0.2f);
 	}
 }
+static void Parse_BMS_580(volatile DICCP_t *DICCP, uint8_t *data) {
+	// Multiplexor Content_ID == 1 (m1)
+	if ((data[0] & 0xFF) == 1) {
+		// Cell_temp_maximum_value: bits 15|8@0+ (Factor: 1, Offset: -50) -> Byte 1
+		DICCP->BpANLmaxt = (int16_t)data[1] - 50;
 
-static void Parse_BMS_0x580(volatile DICCP_t *DICCP, uint8_t *data) {
-    // Multiplexor Content_ID == 1 (m1)
-    if ((data[0] & 0xFF) == 1) {
-        // Cell_temp_maximum_value: bits 15|8@0+ (Factor: 1, Offset: -50) -> Byte 1
-        DICCP->BpANLmaxt = (int16_t)data[1] - 50;
+		// Cell_temp_minimum_value: bits 23|8@0+ (Factor: 1, Offset: -50) -> Byte 2
+		DICCP->BpANLmint = (int16_t)data[2] - 50;
 
-        // Cell_temp_minimum_value: bits 23|8@0+ (Factor: 1, Offset: -50) -> Byte 2
-        DICCP->BpANLmint = (int16_t)data[2] - 50;
+		// Cell_temp_max_cmu_index: bits 39|7@0+ -> Byte 4, bits [7:1] (shift de 1)
+		DICCP->BpANLmaxtid = (data[4] >> 1) & 0x7F;
 
-        // Cell_temp_max_cmu_index: bits 39|7@0+ -> Byte 4, bits [7:1] (shift de 1)
-        DICCP->BpANLmaxtid = (data[4] >> 1) & 0x7F;
-
-        // Cell_temp_min_cmu_index: bits 43|7@0+ -> Byte 5, bits [7:5] combinats amb Byte 6, bits [7:4]
-        // Bit 43 en format Big Endian MSB indica que comença al bit 3 del Byte 5 i agafa 7 bits cap avall:
-        // Byte 5 (bits 3,2,1,0) [4 bits superiors del valor] i Byte 6 (bits 7,6,5) [3 bits inferiors]
-        DICCP->BpANLmintid = ((data[5] & 0x0F) << 3) | ((data[6] >> 5) & 0x07);
-    }
+		// Cell_temp_min_cmu_index: bits 43|7@0+ -> Byte 5, bits [7:5] combinats amb Byte 6, bits [7:4]
+		// Bit 43 en format Big Endian MSB indica que comença al bit 3 del Byte 5 i agafa 7 bits cap avall:
+		// Byte 5 (bits 3,2,1,0) [4 bits superiors del valor] i Byte 6 (bits 7,6,5) [3 bits inferiors]
+		DICCP->BpANLmintid = ((data[5] & 0x0F) << 3) | ((data[6] >> 5) & 0x07);
+	}
 }
 
 // ==========================================
@@ -308,90 +304,122 @@ static void StoreDataCAN(volatile DICCP_t *DICCP, uint32_t can_id, uint8_t *data
 	case 0x100:
 		if ((current_tick - last_tick_FrontECU_100) >= PARSE_PERIOD_MS) {
 			last_tick_FrontECU_100 = current_tick;
-			Parse_FrontECU_0x100(DICCP, data);
+			Parse_FrontECU_100(DICCP, data);
 		}
 		break;
 
 	case 0x101:
 		if ((current_tick - last_tick_FrontECU_101) >= PARSE_PERIOD_MS) {
 			last_tick_FrontECU_101 = current_tick;
-			Parse_FrontECU_0x101(DICCP, data);
+			Parse_FrontECU_101(DICCP, data);
 		}
 		break;
 
 	case 0x102:
 		if ((current_tick - last_tick_FrontECU_102) >= PARSE_PERIOD_MS) {
 			last_tick_FrontECU_102 = current_tick;
-			Parse_FrontECU_0x102(DICCP, data);
+			Parse_FrontECU_102(DICCP, data);
 		}
 		break;
 
 	case 0x200:
 		if ((current_tick - last_tick_RearECU_200) >= PARSE_PERIOD_MS) {
 			last_tick_RearECU_200 = current_tick;
-			Parse_RearECU_0x200(DICCP, data);
+			Parse_RearECU_200(DICCP, data);
+		}
+		break;
+	case 0x201:
+		if ((current_tick - last_tick_RearECU_201) >= PARSE_PERIOD_MS) {
+			last_tick_RearECU_201 = current_tick;
+			Parse_RearECU_201(DICCP, data);
+		}
+		break;
+	case 0x202:
+		if ((current_tick - last_tick_RearECU_202) >= PARSE_PERIOD_MS) {
+			last_tick_RearECU_202 = current_tick;
+			Parse_RearECU_202(DICCP, data);
+		}
+		break;
+	case 0x203:
+		if ((current_tick - last_tick_RearECU_203) >= PARSE_PERIOD_MS) {
+			last_tick_RearECU_203 = current_tick;
+			Parse_RearECU_203(DICCP, data);
+		}
+		break;
+
+	case 0x204:
+		if ((current_tick - last_tick_RearECU_204) >= PARSE_PERIOD_MS) {
+			last_tick_RearECU_204 = current_tick;
+			Parse_RearECU_204(DICCP, data);
 		}
 		break;
 
 	case 0x300:
-		if ((current_tick - last_tick_HVAB) >= PARSE_PERIOD_MS) {
-			last_tick_HVAB = current_tick;
-			Parse_HVAB(DICCP, data);
+		if ((current_tick - last_tick_HVAB_300) >= PARSE_PERIOD_MS) {
+			last_tick_HVAB_300 = current_tick;
+			Parse_HVAB_300(DICCP, data);
 		}
 		break;
 
 	case 0x400:
-		if ((current_tick - last_tick_HVDB) >= PARSE_PERIOD_MS) {
-			last_tick_HVDB = current_tick;
-			Parse_HVDB(DICCP, data);
+		if ((current_tick - last_tick_HVDB_400) >= PARSE_PERIOD_MS) {
+			last_tick_HVDB_400 = current_tick;
+			Parse_HVDB_400(DICCP, data);
 		}
 		break;
 
 	case 0x500:
-		if ((current_tick - last_tick_TSALG) >= PARSE_PERIOD_MS) {
-			last_tick_TSALG = current_tick;
-			Parse_TSALG(DICCP, data);
+		if ((current_tick - last_tick_TSALG_500) >= PARSE_PERIOD_MS) {
+			last_tick_TSALG_500 = current_tick;
+			Parse_TSALG_500(DICCP, data);
 		}
 		break;
 
 	case 0x600:
-		if ((current_tick - last_tick_SDCReset) >= PARSE_PERIOD_MS) {
-			last_tick_SDCReset = current_tick;
-			Parse_SDCReset(DICCP, data);
+		if ((current_tick - last_tick_SDCReset_600) >= PARSE_PERIOD_MS) {
+			last_tick_SDCReset_600 = current_tick;
+			Parse_SDCReset_600(DICCP, data);
+		}
+		break;
+
+	case 0x700:
+		if ((current_tick - last_tick_GCSB_700) >= PARSE_PERIOD_MS) {
+			last_tick_GCSB_700 = current_tick;
+			Parse_GCSB_700(DICCP, data);
 		}
 		break;
 
 	case 0x103:
-		Parse_Inverter_0x103(DICCP, data);
+		Parse_Inverter_103(DICCP, data);
 		break;
 
 	case 0x540:
 		if ((current_tick - last_tick_BMS_540) >= PARSE_PERIOD_MS) {
 			last_tick_BMS_540 = current_tick;
-			Parse_BMS_0x540(DICCP, data);
+			Parse_BMS_540(DICCP, data);
 		}
 		break;
 
 	case 0x560:
 		if ((current_tick - last_tick_BMS_560) >= PARSE_PERIOD_MS) {
 			last_tick_BMS_560 = current_tick;
-			Parse_BMS_0x560(DICCP, data);
+			Parse_BMS_560(DICCP, data);
 		}
 		break;
 
 	case 0x580:
 		if ((current_tick - last_tick_BMS_580) >= PARSE_PERIOD_MS) {
 			last_tick_BMS_580 = current_tick;
-			Parse_BMS_0x580(DICCP, data);
+			Parse_BMS_580(DICCP, data);
 		}
 		break;
 
 	case 0x5A0:
-			if ((current_tick - last_tick_BMS_5A0) >= PARSE_PERIOD_MS) {
-				last_tick_BMS_5A0 = current_tick;
-				Parse_BMS_0x5A0(DICCP, data);
-			}
-			break;
+		if ((current_tick - last_tick_BMS_5A0) >= PARSE_PERIOD_MS) {
+			last_tick_BMS_5A0 = current_tick;
+			Parse_BMS_5A0(DICCP, data);
+		}
+		break;
 
 	default:
 		break;
@@ -418,7 +446,6 @@ void CAN_Init_Custom(FDCAN_HandleTypeDef *hfdcan) {
 
 	if (HAL_FDCAN_Start(hfdcan) != HAL_OK) Error_Handler();
 }
-
 void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs) {
 	FDCAN_RxHeaderTypeDef RxHeader;
 	uint8_t RxData[8];
